@@ -20,7 +20,6 @@
 static const int PANEL_ROWS = 32;
 static const int PANEL_COLS = 64;
 static const int CHAIN_LENGTH = 2;
-static const int BRIGHTNESS = 85;
 
 static const uint8_t DEFAULT_CLOCK_R = 255;
 static const uint8_t DEFAULT_CLOCK_G = 115;
@@ -62,6 +61,7 @@ struct ProgramOptions
   uint8_t clock_r = DEFAULT_CLOCK_R;
   uint8_t clock_g = DEFAULT_CLOCK_G;
   uint8_t clock_b = DEFAULT_CLOCK_B;
+  uint8_t brightness = 85;
   int timezone_offset_seconds = 0;
   bool enable_logging = false;
   ClockFace face = ClockFace::k7Seg;
@@ -148,7 +148,7 @@ static bool parse_face_arg(const char *value, ClockFace &out)
 static void print_usage(const char *program)
 {
   std::cerr << "Usage: sudo " << program
-            << " -i <interface> [--clock 7seg|2line|og] [-r 0-255] [-g 0-255] [-b 0-255] [-tz N] [-log]\n\n"
+            << " -i <interface> [--clock 7seg|2line|og] [-r 0-255] [-g 0-255] [-b 0-255] [--brightness 1-100] [-tz N] [-log]\n\n"
             << "Examples:\n"
             << "  sudo " << program << " -i eth0\n"
             << "  sudo " << program << " -i eth0 --clock og\n"
@@ -206,6 +206,15 @@ static ParseResult parse_args(int argc, char **argv, ProgramOptions &options)
       if (!parse_u8_arg(argv[++i], options.clock_b))
       {
         std::cerr << "ERROR: -b must be 0-255\n";
+        return ParseResult::kExitFailure;
+      }
+    }
+    else if (std::strcmp(argv[i], "--brightness") == 0)
+    {
+      if (i + 1 >= argc || !parse_u8_arg(argv[++i], options.brightness) ||
+          options.brightness < 1 || options.brightness > 100)
+      {
+        std::cerr << "ERROR: --brightness must be 1-100\n";
         return ParseResult::kExitFailure;
       }
     }
@@ -629,6 +638,7 @@ int main(int argc, char **argv)
   logmsg("Clock color: R=" + std::to_string(int(options.clock_r)) +
          " G=" + std::to_string(int(options.clock_g)) +
          " B=" + std::to_string(int(options.clock_b)));
+  logmsg("Brightness: " + std::to_string(options.brightness) + "%");
   logmsg("Timezone offset hours: " + std::to_string(options.timezone_offset_seconds / 3600));
 
   std::signal(SIGINT, handle_sigint);
@@ -646,10 +656,10 @@ int main(int argc, char **argv)
   matrix_options.cols = PANEL_COLS;
   matrix_options.chain_length = CHAIN_LENGTH;
   matrix_options.parallel = 1;
-  matrix_options.brightness = BRIGHTNESS;
+  matrix_options.brightness = options.brightness;
   matrix_options.led_rgb_sequence = "RBG";
   matrix_options.hardware_mapping = "adafruit-hat-pwm";
-  matrix_options.pwm_bits = 3;
+  matrix_options.pwm_bits = 6;
 
   rgb_matrix::RuntimeOptions rt_opts;
   rgb_matrix::RGBMatrix *matrix = rgb_matrix::CreateMatrixFromOptions(matrix_options, rt_opts);

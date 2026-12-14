@@ -146,6 +146,7 @@ sudo /opt/ptpi-clock/ptpi-clock -i eth0 -c 2line
 | `-r`   | Red value (0-255)      |
 | `-g`   | Green value (0-255)    |
 | `-b`   | Blue value (0-255)     |
+| `--brightness` | Panel brightness (1–100%, default 85%) |
 | `-tz`  | Timezone offset        |
 | `-log` | Enable console logging |
 
